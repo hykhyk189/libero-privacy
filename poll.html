@@ -1,0 +1,164 @@
+<!doctype html><html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>리베로 · 운동 참석 투표</title>
+<!--
+  리베로 운동 참석 투표 — 정적 페이지 (GitHub Pages 호스팅).
+  Supabase Edge Function `poll_web`(JSON API)에서 데이터를 받아 렌더한다.
+  (Supabase 기본 도메인은 GET text/html을 text/plain으로 재작성하므로 HTML은 여기서 서빙.)
+  배포: 이 파일을 GitHub Pages 레포(예: libero-privacy)에 poll.html로 올리면
+        https://hykhyk189.github.io/libero-privacy/poll.html?t=<club_token> 로 열린다.
+-->
+<style>
+:root{--bg:#F4F5FB;--surface:#fff;--surface2:#EEF0F9;--ink:#1B1F30;--soft:#5C6377;--faint:#949AAE;--line:#E4E7F1;--brand:#4B57D2;--brandSoft:#E6E8FB;--go:#118A59;--goSoft:#DDF2E9;--no:#D8493F;--noSoft:#FBE4E2;--radius:18px}
+@media(prefers-color-scheme:dark){:root{--bg:#101120;--surface:#1A1C2C;--surface2:#23263A;--ink:#ECEEF8;--soft:#9AA0B8;--faint:#6A7089;--line:#2B2E45;--brand:#8B93F2;--brandSoft:#262B4B;--go:#3ACB8E;--goSoft:#152E24;--no:#F27B77;--noSoft:#331E1D}}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard','Noto Sans KR','Malgun Gothic',sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5;padding:16px 16px 40px;display:flex;justify-content:center}
+.wrap{width:100%;max-width:440px;display:flex;flex-direction:column;gap:13px}
+.num{font-variant-numeric:tabular-nums}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px -14px rgba(0,0,0,.25)}
+.brand{display:flex;align-items:center;gap:9px;padding:2px 4px}
+.mark{width:32px;height:32px;border-radius:9px;background:linear-gradient(150deg,#3BCE86,#1FA463);display:grid;place-items:center;color:#fff;font-weight:800;font-size:16px}
+.brand b{font-size:14px}.brand span{margin-left:auto;color:var(--faint);font-size:12px;font-weight:600}
+.hero{padding:18px 18px 16px}
+.eyebrow{display:inline-block;font-size:12px;font-weight:700;color:var(--brand);background:var(--brandSoft);padding:4px 10px;border-radius:999px}
+.club{color:var(--soft);font-size:13px;font-weight:600;margin:12px 0 2px}
+.hero h1{font-size:21px;font-weight:800;margin:0 0 8px;letter-spacing:-.02em}
+.meta{color:var(--soft);font-size:13.5px;font-weight:600}
+.badge{margin-top:12px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;padding:7px 11px;border-radius:10px;background:var(--surface2);color:var(--soft)}
+.badge.closed{background:var(--noSoft);color:var(--no)}
+.lab{font-size:12px;font-weight:700;color:var(--faint);letter-spacing:.03em;margin:5px 4px 0}
+.who{padding:15px}.who p{margin:0 0 11px;font-weight:700;font-size:14.5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--surface2);color:var(--ink);padding:9px 13px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.chip .jn{color:var(--faint);font-weight:700;font-size:12px}
+.chip.me{background:var(--brand);border-color:var(--brand);color:#fff}.chip.me .jn{color:rgba(255,255,255,.85)}
+.me{padding:15px}.mehead{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.ball{width:34px;height:34px;border-radius:9px;background:var(--brandSoft);color:var(--brand);display:grid;place-items:center;font-weight:800;font-size:13px}
+.mehead b{font-size:15px;font-weight:800}.mehead .sw{margin-left:auto;color:var(--brand);font-size:12px;font-weight:700;cursor:pointer;padding:6px}
+.hint{color:var(--faint);font-size:12.5px;font-weight:600;margin:0 0 6px}
+.day{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.day .dw{font-weight:800;font-size:15px}.day .dd{color:var(--faint);font-size:12px;font-weight:600}
+.day .info{flex:1}
+.seg{display:flex;gap:6px}
+.seg button{border:1.5px solid var(--line);background:var(--surface2);color:var(--soft);padding:9px 14px;border-radius:11px;font-weight:800;font-size:13.5px;cursor:pointer;font-family:inherit}
+.seg button.go.on{background:var(--goSoft);border-color:var(--go);color:var(--go)}
+.seg button.no.on{background:var(--noSoft);border-color:var(--no);color:var(--no)}
+.seg button:disabled{opacity:.5;cursor:default}
+.res{padding:15px}.rblk{margin-top:16px}.rblk:first-child{margin-top:0}
+.rhead{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}.rhead b{font-size:15px;font-weight:800}.rhead .dd{color:var(--faint);font-size:12px;font-weight:600}.rhead .n{margin-left:auto;color:var(--go);font-weight:800;font-size:14px}
+.bar{height:7px;border-radius:999px;background:var(--surface2);overflow:hidden;margin-bottom:10px}.bar i{display:block;height:100%;background:var(--go)}
+.people{display:flex;flex-wrap:wrap;gap:7px}
+.p{display:inline-flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--line);padding:6px 11px 6px 7px;border-radius:999px;font-size:13.5px;font-weight:600}
+.p .jn{min-width:22px;height:22px;padding:0 5px;border-radius:6px;background:var(--surface);border:1px solid var(--line);display:inline-grid;place-items:center;font-size:11px;font-weight:800;color:var(--soft)}
+.p.mep{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+.empty{color:var(--faint);font-size:13px;font-weight:600}.noline{margin-top:7px;color:var(--faint);font-size:12px;font-weight:600}
+.foot{text-align:center;color:var(--faint);font-size:12px;font-weight:600;padding:4px 8px;line-height:1.6}.foot b{color:var(--soft)}
+.center{min-height:70vh;display:grid;place-items:center;text-align:center}.center .e{font-size:40px}.center p{font-weight:700;font-size:15px;color:var(--soft)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body><div class="wrap" id="app"><div class="center"><div><div class="e">🏐</div><p>불러오는 중…</p></div></div></div>
+<script>
+(function(){
+  // ── 설정 ────────────────────────────────────────────────────────────────
+  var SUPABASE_URL = "https://qpfqyjmzmzluuukoonma.supabase.co";
+  // poll_web 함수는 --no-verify-jwt 라 보통 키 없이도 호출됨. 만약 401이 뜨면
+  // Supabase 대시보드 → Settings → API 의 anon(public) 키를 아래에 붙여넣으세요.
+  var ANON = "";
+  // ────────────────────────────────────────────────────────────────────────
+  var API = SUPABASE_URL + "/functions/v1/poll_web";
+  var W = ["일","월","화","수","목","금","토"];
+  var t = new URLSearchParams(location.search).get("t");
+  var meId = null; try { meId = localStorage.getItem("libero_poll_me_" + t); } catch (e) {}
+
+  function headers(){ var h={"Content-Type":"application/json"}; if(ANON){h["apikey"]=ANON;h["Authorization"]="Bearer "+ANON;} return h; }
+  function esc(s){return (s||"").replace(/[&<>]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;"}[c];});}
+  function center(emoji,msg){ document.getElementById("app").innerHTML='<div class="center"><div><div class="e">'+emoji+'</div><p>'+esc(msg)+'</p></div></div>'; }
+
+  if(!t){ center("🏐","링크가 올바르지 않습니다."); return; }
+
+  var D=null, R={};
+
+  function load(){
+    fetch(API+"?t="+encodeURIComponent(t)+"&action=state",{headers:headers()})
+      .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function(s){ if(s && s.ok===false){ center("🏐","존재하지 않는 투표입니다."); return; }
+        D=s; R={}; (D.responses||[]).forEach(function(x){R[x.member_id+"|"+x.weekday]=x.status;});
+        if(meId && !D.members.some(function(m){return m.id===meId;})) meId=null;
+        render();
+      })
+      .catch(function(){ center("⚠️","불러오지 못했어요. 잠시 후 다시 시도해주세요."); });
+  }
+
+  function post(member_id,weekday,status){
+    fetch(API+"?t="+encodeURIComponent(t)+"&action=vote",{method:"POST",headers:headers(),body:JSON.stringify({member_id:member_id,weekday:weekday,status:status})})
+      .then(function(r){return r.json();}).then(function(j){ if(!j.ok){ alert("저장에 실패했어요. 다시 시도해주세요."); load(); } })
+      .catch(function(){ alert("네트워크 오류. 다시 시도해주세요."); });
+  }
+
+  function fmtClose(){ if(!D.closesAt) return ""; var d=new Date(D.closesAt); return (d.getMonth()+1)+"월 "+d.getDate()+"일("+W[d.getDay()]+") "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+
+  function render(){
+    var open=D.status==="open";
+    var app=document.getElementById("app");
+    var h='<div class="brand"><div class="mark">리</div><b>리베로</b><span>참석 투표</span></div>';
+    var badge = D.status==="open" ? '<div class="badge">🟢 투표 중 · 마감 '+fmtClose()+'</div>'
+      : D.status==="closed" ? '<div class="badge closed">🔒 마감됨 · 아래는 최종 결과예요</div>'
+      : '<div class="badge">이번 주 투표가 아직 없어요</div>';
+    h+='<div class="card hero"><span class="eyebrow">🏐 이번 주 운동</span>'
+      +'<div class="club">'+esc(D.clubName)+'</div><h1>'+esc(D.weekLabel||"운동 참석 투표")+'</h1>'
+      +'<div class="meta">'+(D.place?("📍 "+esc(D.place)):"")+(D.practiceTime?("  ⏰ "+esc(D.practiceTime)):"")+'</div>'+badge+'</div>';
+
+    if(D.status==="none"){ app.innerHTML=h+'<div class="foot"><b>리베로</b>로 만든 참석 투표</div>'; return; }
+
+    if(open){ h+='<div class="lab">누구세요?</div><div class="card who"><p>'+(meId?"본인이 맞으면 아래에서 눌러주세요":"이름을 선택하면 참석 여부를 표시할 수 있어요")+'</p><div class="chips" id="who"></div></div>'; }
+    if(open && meId){
+      var m=D.members.filter(function(x){return x.id===meId;})[0];
+      h+='<div class="card me"><div class="mehead"><div class="ball">'+(m.jersey!=null?("#"+m.jersey):"–")+'</div><b>'+esc(m.name)+' 님</b><span class="sw" id="sw">이름 바꾸기</span></div><p class="hint">운동일마다 참석 / 불참을 눌러주세요</p><div id="mydays"></div></div>';
+    }
+    h+='<div class="lab">요일별로 누가 오나요?</div><div class="card res" id="res"></div>';
+    h+='<div class="foot"><b>리베로</b>로 만든 참석 투표 · 9인제 배구 동호회 도구</div>';
+    app.innerHTML=h;
+
+    if(open){
+      var who=document.getElementById("who");
+      D.members.forEach(function(m){
+        var b=document.createElement("button"); b.className="chip"+(m.id===meId?" me":"");
+        b.innerHTML=(m.jersey!=null?('<span class="jn num">'+m.jersey+'</span>'):"")+esc(m.name);
+        b.onclick=function(){ meId=m.id; try{localStorage.setItem("libero_poll_me_"+t,m.id);}catch(e){} render(); };
+        who.appendChild(b);
+      });
+    }
+    if(open && meId){
+      document.getElementById("sw").onclick=function(){ meId=null; try{localStorage.removeItem("libero_poll_me_"+t);}catch(e){} render(); window.scrollTo({top:0,behavior:"smooth"}); };
+      var box=document.getElementById("mydays");
+      D.weekdays.forEach(function(wd){
+        var row=document.createElement("div"); row.className="day";
+        row.innerHTML='<div class="info"><div class="dw">'+W[wd]+'요일</div></div>';
+        var seg=document.createElement("div"); seg.className="seg";
+        [["go","참석"],["no","불참"]].forEach(function(pr){
+          var btn=document.createElement("button"); var cur=R[meId+"|"+wd];
+          btn.className=pr[0]+(cur===pr[0]?" on":""); btn.textContent=pr[1];
+          btn.onclick=function(){ var nv=(R[meId+"|"+wd]===pr[0])?null:pr[0]; if(nv){R[meId+"|"+wd]=nv;}else{delete R[meId+"|"+wd];} post(meId,wd,nv); render(); };
+          seg.appendChild(btn);
+        });
+        row.appendChild(seg); box.appendChild(row);
+      });
+    }
+    var res=document.getElementById("res"); var tot=D.members.length||1;
+    D.weekdays.forEach(function(wd){
+      var goers=D.members.filter(function(m){return R[m.id+"|"+wd]==="go";});
+      var no=D.members.filter(function(m){return R[m.id+"|"+wd]==="no";}).length;
+      var blk=document.createElement("div"); blk.className="rblk";
+      blk.innerHTML='<div class="rhead"><b>'+W[wd]+'요일</b><span class="n num">참석 '+goers.length+'</span></div><div class="bar"><i style="width:'+(goers.length/tot*100)+'%"></i></div>';
+      var ppl=document.createElement("div"); ppl.className="people";
+      if(!goers.length){ ppl.innerHTML='<div class="empty">'+(open?"아직 없어요":"참석 없음")+'</div>'; }
+      goers.forEach(function(m){ var s=document.createElement("span"); s.className="p"+(m.id===meId?" mep":""); s.innerHTML=(m.jersey!=null?('<span class="jn num">'+m.jersey+'</span>'):"")+esc(m.name); ppl.appendChild(s); });
+      blk.appendChild(ppl);
+      var nl=document.createElement("div"); nl.className="noline num"; nl.textContent="불참 "+no+"명 · 미응답 "+(tot-goers.length-no)+"명";
+      blk.appendChild(nl); res.appendChild(blk);
+    });
+  }
+
+  load();
+})();
+</script></body></html>
